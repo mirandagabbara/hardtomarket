@@ -40,7 +40,7 @@ npm run dev
 - `llms.txt` and `llms-full.txt` for AI assistants, generated from the article data
 - Self-hosted fonts, AVIF/WebP images, inlined CSS, lowercase URL redirects, Vercel Analytics, Speed Insights and AI-referral tracking
 
-## Form leads
+## Form leads (Web3Forms is live)
 
 The booking form works without any setup: if lead email isn't configured, "Book a call" still opens Calendly with the
 visitor's name and email filled in, and "Just send pricing" opens their email app. To get every submission emailed to
