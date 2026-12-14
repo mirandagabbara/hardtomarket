@@ -1,6 +1,7 @@
 "use client";
 import Script from "next/script";
 import { useRef, useState } from "react";
+import { sendLead } from "@/lib/deliver-lead";
 
 const CALENDLY = "https://calendly.com/team-hardtomarket/30min";
 const SERVICES = ["RUO ads", "Email", "SMS", "Affiliate"];
@@ -70,13 +71,7 @@ export function BookingFlow() {
     if (digits(l.phone).length < 10) return setError("Enter a phone number we can reach you on.");
     setBusy(true);
     setLead(l);
-    let saved = false;
-    try {
-      const r = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: mode === "call" ? "Strategy call" : "Pricing request", page: "/book-a-call", ...l }) });
-      saved = r.ok;
-    } catch {
-      saved = false;
-    }
+    const saved = await sendLead({ type: mode === "call" ? "Strategy call" : "Pricing request", page: "/book-a-call", ...l });
     setBusy(false);
     if (mode === "call") {
       setStep("schedule");

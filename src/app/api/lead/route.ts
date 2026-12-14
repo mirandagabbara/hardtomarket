@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 // Sends form leads to team@hardtomarket.com.
-// Works with either RESEND_API_KEY (Resend) or WEB3FORMS_ACCESS_KEY (Web3Forms), whichever is set in Vercel.
+// Works with either RESEND_API_KEY (Resend, sent from here) or WEB3FORMS_ACCESS_KEY (Web3Forms, sent from the browser).
 // With neither set it returns 503 and the page falls back to the visitor's email app or Calendly.
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
 const FIELDS = ["type", "name", "email", "phone", "store", "budget", "services", "notes", "page"] as const;
@@ -34,13 +34,10 @@ export async function POST(req: Request) {
     return r.ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Send failed" }, { status: 502 });
   }
 
+  // Web3Forms' free plan only accepts browser submissions, so the server checks the lead and hands back
+  // the payload, and the visitor's browser sends it (same setup as pepfounders.com).
   if (process.env.WEB3FORMS_ACCESS_KEY) {
-    const r = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ access_key: process.env.WEB3FORMS_ACCESS_KEY, subject, from_name: "hardtomarket.com", replyto: email, ...clean }),
-    });
-    return r.ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Send failed" }, { status: 502 });
+    return NextResponse.json({ ok: true, w3: { access_key: process.env.WEB3FORMS_ACCESS_KEY, subject, from_name: "hardtomarket.com", replyto: email, ...clean } });
   }
 
   return NextResponse.json({ error: "Lead delivery is not configured" }, { status: 503 });

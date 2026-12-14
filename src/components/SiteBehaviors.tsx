@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { sendLead } from "@/lib/deliver-lead";
 
 // Small behaviours for pages converted from the design: tab panels and forms.
 // Each tab state is pre-rendered as a section with data-vgroup/data-variant; buttons with data-show switch between them.
@@ -67,8 +68,7 @@ function wire(group: string, type: string, buttonText: string) {
     if (type === "pricing" && !d.name) { note.textContent = "Enter your name."; return; }
     btn.disabled = true;
     try {
-      const r = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, page: location.pathname, ...d }) });
-      if (!r.ok) throw new Error();
+      if (!(await sendLead({ type, page: location.pathname, ...d }))) throw new Error();
       show(group, "done");
     } catch {
       mailFallback(type, d);
