@@ -29,6 +29,32 @@
     return data;
   }
 
+  // Until the email API is switched on, open the visitor's email app with the details filled in
+  function mailFallback(type, data) {
+    var subject = type === 'newsletter' ? 'Subscribe me to new guides' : 'Pricing request' + (data.store ? ': ' + data.store : '');
+    var lines = type === 'newsletter' ? ['Please add ' + data.email + ' to the Hard to Market guides list.'] : [
+      'Name: ' + (data.name || ''), 'Email: ' + (data.email || ''), 'Store: ' + (data.store || ''),
+      'Monthly budget: ' + (data.budget || ''), 'Services: ' + ((data.services || []).join(', ')), '', (data.notes || '')];
+    location.href = 'mailto:team@hardtomarket.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\n'));
+  }
+
+  // The confirmation copy assumes the API sent it; with the email app it still needs a click on Send
+  function retitle(group) {
+    var done = document.querySelector('[data-vgroup="' + group + '"][data-variant="done"]');
+    if (!done) return;
+    var walker = document.createTreeWalker(done, NodeFilter.SHOW_TEXT), n;
+    while ((n = walker.nextNode())) {
+      var t = n.nodeValue.trim();
+      if (t === 'Request sent') n.nodeValue = 'Almost done';
+      else if (t.indexOf('Subscribed.') === 0) n.nodeValue = 'Almost done. Hit Send in the email that just opened.';
+    }
+    if (group === 'pricing') {
+      var ps = done.querySelectorAll('p');
+      var p = ps[ps.length - 1];
+      if (p) p.textContent = 'Your email app opened with the details filled in. Hit Send and we\u2019ll reply with a scoped quote. No email app? Write to team@hardtomarket.com.';
+    }
+  }
+
   function wire(group, type, buttonText) {
     var form = document.querySelector('[data-vgroup="' + group + '"][data-variant="form"]');
     if (!form) return;
@@ -52,7 +78,7 @@
       btn.disabled = true;
       fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ type: type, page: location.pathname }, data)) })
         .then(function (r) { if (!r.ok) throw new Error(); show(group, 'done'); })
-        .catch(function () { note.textContent = 'That didn’t send. Email us at team@hardtomarket.com.'; })
+        .catch(function () { mailFallback(type, data); show(group, 'done'); retitle(group); })
         .finally(function () { btn.disabled = false; });
     });
   }
